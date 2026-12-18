@@ -14,6 +14,7 @@ var pau_pego := false            # pegou o pedaço de pau no depósito do matado
 var pecas_feitas: Array[String] = []   # peças de roupa já desviradas no matadouro
 var segredos: Array[String] = [] # segredos achados (fiado, jornal, foto, pagina, bilhete, santinho...)
 var finais_vistos: Array[int] = []
+var lenda := -1                  # lenda que a vó contou na fase 0 (3 = o lobisomem que pede licença)
 var objetivos: Array = []        # [{"txt": "...", "feito": false}]
 
 # --- efeitos de tela (lidos pelo pós-processamento) ---
@@ -62,6 +63,20 @@ func concluir(txt: String) -> void:
 		if o.txt == txt:
 			o.feito = true
 	objetivo_mudou.emit(objetivos)
+	# como no navegador: a tarefa feita fica riscada um tempinho e some
+	await get_tree().create_timer(2.5).timeout
+	objetivos = objetivos.filter(func(o): return not (o.txt == txt and o.feito))
+	objetivo_mudou.emit(objetivos)
+
+## Acrescenta uma tarefa na lista (o obj() do navegador)
+func add_objetivo(txt: String) -> void:
+	objetivos.append({"txt": txt, "feito": false})
+	objetivo_mudou.emit(objetivos)
+
+## Some uma tarefa sem marcar como feita
+func tirar_objetivo(txt: String) -> void:
+	objetivos = objetivos.filter(func(o): return o.txt != txt)
+	objetivo_mudou.emit(objetivos)
 
 # ---------- sons ----------
 ## Toca um som da pasta assets/sons. Com posição, o som sai do lugar (3D).
@@ -109,6 +124,11 @@ func musica(nome: String, volume_db := -8.0) -> void:
 	add_child(_musica)
 	_musica.play()
 	create_tween().tween_property(_musica, "volume_db", volume_db, 1.5)
+
+## Muda o volume da música atual devagar (a trilha que cresce por baixo das falas)
+func musica_volume(volume_db: float, tempo := 2.0) -> void:
+	if _musica:
+		create_tween().tween_property(_musica, "volume_db", volume_db, tempo)
 
 # ---------- salvar ----------
 func salvar() -> void:

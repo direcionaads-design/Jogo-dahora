@@ -26,13 +26,42 @@ func _ready() -> void:
 	jogador.set_script(load("res://scripts/jogador.gd"))
 	add_child(jogador)
 	# espera a colisão do mundo ficar pronta pra pôr o Mateus no chão do terreiro
-	await get_tree().physics_frame
-	await get_tree().physics_frame
+	if not mundo.esta_pronto:
+		await mundo.pronto
 	jogador.global_position = Vector3(1.0, mundo.chao(1.0, 11.0) + 0.05, 11.0)
 	jogador.rotation.y = 0.0   # olhando pra casa (-z)
 	hora("tarde")
-	Estado.musica("dia", -14.0)
-	_cena_exemplo()
+	if "--bot" in OS.get_cmdline_user_args():
+		var bot := Node.new()
+		bot.set_script(load("res://teste/bot.gd"))
+		add_child(bot)
+	_rodar_fases()
+
+# ---------- fases ----------
+## Ordem das fases já portadas. Cada uma é um script em scripts/fases/ (extends Fase).
+## Pra testar uma fase direto: Projeto > Configurações do Projeto > Geral > Aplicação > Executar,
+## ou rode com o argumento "--fase=f0" (Depurar > Personalizar argumentos de execução).
+const FASES := ["f0"]
+
+func _rodar_fases() -> void:
+	var inicio := 0
+	for a in OS.get_cmdline_user_args() + OS.get_cmdline_args():
+		if a.begins_with("--fase="):
+			inicio = max(0, FASES.find(a.trim_prefix("--fase=")))
+	for i in range(inicio, FASES.size()):
+		Estado.fase = FASES[i]
+		var f: Fase = load("res://scripts/fases/%s.gd" % FASES[i]).new()
+		f.name = FASES[i]
+		add_child(f)
+		f.iniciar(self)
+		await f.rodar()
+		f.queue_free()
+	if "--bot" in OS.get_cmdline_user_args():
+		print("BOT: FIM DAS FASES")
+		get_tree().quit()
+		return
+	# o resto ainda não foi portado
+	await ui.card("Continua...", "A fase 0B (a madrugada) é a próxima a ser portada.", 600.0)
 
 # ---------- luz e neblina ----------
 func _ambiente() -> void:
@@ -80,33 +109,3 @@ func hora(qual: String) -> void:
 			env.fog_density = 0.05
 			env.ambient_light_energy = 0.08
 			jogador.lanterna.visible = true
-
-# ---------- cena de exemplo ----------
-## Mostra como juntar modelo animado + interação + fala com escolha + tarefas.
-## Falas tiradas da fase 1 (curral) do navegador.
-func _cena_exemplo() -> void:
-	Estado.set_objetivos(["Conversar com o vô na varanda"])
-	var vo := NPC.new(mundo.criar("vo_monteiro_hd", Vector3(2.6, mundo.chao(2.6, 7.4), 7.4), PI))
-	vo.tocar("Parado_loop")
-	var billy := NPC.new(mundo.criar("billy", Vector3(3.75, mundo.chao(3.75, 6.4), 6.9), PI * 0.7))
-	billy.tocar("Deitado_loop")
-	var ponto := Interagivel.criar(mundo, vo.no.global_position + Vector3(0, 1.5, 0), "Conversar com o vô", Callable(), 2.5)
-	ponto.raio = 0.6
-	ponto.uma_vez = true
-	ponto.ao_usar = func(_j):
-		jogador.pode_mover = false
-		jogador.olhar_para(vo.no.global_position + Vector3(0, 1.55, 0))
-		vo.olhar(jogador.global_position)
-		vo.tocar("Falando_loop")
-		await ui.falar("Mateus", "Vô, o senhor comprou cavalo? Ouvi trote de madrugada.")
-		await ui.falar("Vô", "Cavalo? Faz anos que num tem cavalo nessa fazenda, Mateus. E ninguém aqui por perto tem.")
-		await ui.falar("Vô", "Num duvida não, ainda mais na quaresma. Ontem eram sete galinhas, hoje tem seis.")
-		var r: int = await ui.escolher(["Ah, vô...", "Tá falando sério?", "(Ficar calado)"])
-		match r:
-			0: await ui.falar("Vô", "Pode rir. Na sua idade eu também ria.")
-			1: await ui.falar("Vô", "Sério como missa de domingo, menino.")
-			2: await ui.pensar("...")
-		vo.tocar("Parado_loop")
-		Estado.concluir("Conversar com o vô na varanda")
-		jogador.pode_mover = true
-		await ui.pensar("Isso é história de vô... né?")

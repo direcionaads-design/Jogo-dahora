@@ -1,4 +1,5 @@
 extends CharacterBody3D
+class_name Jogador
 ## Mateus em primeira pessoa: andar, correr com fôlego, lanterna, balanço da cabeça
 ## e interação olhando pro objeto (como o updInteract do navegador).
 
@@ -21,6 +22,7 @@ var _segurando := 0.0
 var _gravidade: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 func _ready() -> void:
+	collision_mask = 1 | 2   # malha do mundo + caixas do navegador
 	var forma := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.28
