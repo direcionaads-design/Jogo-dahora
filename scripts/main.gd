@@ -41,7 +41,7 @@ func _ready() -> void:
 ## Ordem das fases já portadas. Cada uma é um script em scripts/fases/ (extends Fase).
 ## Pra testar uma fase direto: Projeto > Configurações do Projeto > Geral > Aplicação > Executar,
 ## ou rode com o argumento "--fase=f0" (Depurar > Personalizar argumentos de execução).
-const FASES := ["f0"]
+const FASES := ["f0", "f0b"]
 
 func _rodar_fases() -> void:
 	var inicio := 0
@@ -61,7 +61,7 @@ func _rodar_fases() -> void:
 		get_tree().quit()
 		return
 	# o resto ainda não foi portado
-	await ui.card("Continua...", "A fase 0B (a madrugada) é a próxima a ser portada.", 600.0)
+	await ui.card("Continua...", "A fase 1 (as tarefas com o vô) é a próxima a ser portada.", 600.0)
 
 # ---------- luz e neblina ----------
 func _ambiente() -> void:

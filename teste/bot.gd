@@ -12,12 +12,15 @@ var _ultimo_obj := ""
 var _pasta := ""
 var _n_print := 0
 var _t_print := 0.0
+var _intervalo := 4.0
 
 func _ready() -> void:
 	main = get_parent()
 	for a in OS.get_cmdline_user_args():
 		if a == "--rapido":
 			Engine.time_scale = 6.0
+		if a.begins_with("--intervalo="):
+			_intervalo = float(a.trim_prefix("--intervalo="))
 		if a.begins_with("--prints="):
 			_pasta = a.trim_prefix("--prints=")
 			DirAccess.make_dir_recursive_absolute(_pasta)
@@ -39,7 +42,7 @@ func _process(dt: float) -> void:
 		print("        TAREFAS: ", objs)
 		_ultimo_obj = objs
 	_t_print += dt
-	if _pasta != "" and _t_print > 4.0 / Engine.time_scale:
+	if _pasta != "" and _t_print > _intervalo / Engine.time_scale:
 		_t_print = 0.0
 		_n_print += 1
 		get_viewport().get_texture().get_image().save_png("%s/p%03d.png" % [_pasta, _n_print])
@@ -73,6 +76,15 @@ func _process(dt: float) -> void:
 					jog.global_position = Vector3(22.6, jog.global_position.y, 60.4)
 			"Ver o céu lá fora, no terreiro":
 				jog.global_position = Vector3(0.5, main.mundo.chao(0.5, 9.5) + 0.05, 9.5)
+			"Ir ao banheiro (casinha nos fundos da casa)":
+				if Fase.dentro(jog.global_position.x, jog.global_position.z):
+					jog.global_position = Vector3(0, main.mundo.chao(0, 5.5) + 0.05, 5.5)
+			"Voltar pra dentro de casa":
+				var pz: float = jog.global_position.z
+				if Vector2(jog.global_position.x, pz - 4.6).length() < 0.5:
+					jog.global_position = Vector3(0, 0.1, 3.0)
+				elif not Fase.dentro(jog.global_position.x, pz):
+					jog.global_position = Vector3(0, main.mundo.chao(0, 4.6) + 0.05, 4.6)
 			"Voltar pra mesa":
 				var m: Vector2 = main.mundo.ponto("mesa")
 				jog.global_position = Vector3(m.x, jog.global_position.y, m.y + 0.95)

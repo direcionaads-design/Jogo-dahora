@@ -80,7 +80,7 @@ func tirar_objetivo(txt: String) -> void:
 
 # ---------- sons ----------
 ## Toca um som da pasta assets/sons. Com posição, o som sai do lugar (3D).
-func tocar(nome: String, pos = null, volume_db := 0.0) -> Node:
+func tocar(nome: String, pos = null, volume_db := 0.0, tom := 1.0) -> Node:
 	var caminho := "res://assets/sons/%s.mp3" % nome
 	if not ResourceLoader.exists(caminho):
 		push_warning("som não encontrado: " + nome)
@@ -97,6 +97,7 @@ func tocar(nome: String, pos = null, volume_db := 0.0) -> Node:
 		p3.volume_db = volume_db
 		p3.unit_size = 6.0
 		s = p3
+	s.set("pitch_scale", tom)
 	get_tree().current_scene.add_child(s)
 	if pos != null:
 		(s as Node3D).global_position = pos

@@ -28,7 +28,16 @@ func _ready() -> void:
 	# a porta da vendinha vem fechada na malha do mundo: separa a folha pra ela poder abrir
 	# (dobradiça em (24, 59,5); fechada ocupa o vão em z, aberta fica pra dentro, em +x)
 	var folha := separar("porta_vendinha", Vector3(23.8, -0.5, 59.4), Vector3(24.2, 2.6, 60.6), Vector3(24.0, 0, 59.48))
-	portas["vendinha"] = {"no": folha, "fechada": 911, "aberta": 912, "ang": PI / 2}
+	portas["vendinha"] = {"no": folha, "fechada": 911, "aberta": 912, "ang": PI / 2, "ang_f": 0.0, "aberta_agora": false}
+	# porta da frente da casa dos avós (feita à mão, veio aberta pra dentro: dobradiça em x -0,55)
+	var frente := separar("porta_casa", Vector3(-0.7, -0.2, 2.7), Vector3(-0.25, 2.4, 3.86), Vector3(-0.55, 0, 3.8))
+	portas["casa"] = {"no": frente, "fechada": 31, "aberta": 32, "ang": 0.0, "ang_f": -1.4, "aberta_agora": true}
+	# porta do quarto dos avós: é uma peça do modelo casa_avos (Porta_quarto_avos_folha)
+	for n in instancias:
+		if n.get_meta("k", "") == "casa_avos":
+			var f := n.find_child("Porta_quarto_avos_folha", true, false) as Node3D
+			if f:
+				portas["avos"] = {"no": f, "fechada": 1093, "aberta": 1094, "ang": f.rotation.y, "ang_f": 0.0, "aberta_agora": true}
 	# só agora (depois de separar as portas) a malha ganha colisão
 	for mi in _com_colisao:
 		mi.create_trimesh_collision()
@@ -94,9 +103,19 @@ func porta(nome: String, aberta: bool, tempo := 0.8) -> void:
 		return
 	solido(pt["fechada"], not aberta)
 	solido(pt["aberta"], aberta)
-	Estado.tocar("porta_abre" if aberta else "porta_fecha", (pt["no"] as Node3D).global_position, -6.0)
+	var mudou: bool = pt["aberta_agora"] != aberta
+	pt["aberta_agora"] = aberta
+	var alvo: float = pt["ang"] if aberta else pt["ang_f"]
+	if tempo <= 0.02:   # "ja" no navegador: muda na hora, sem som
+		(pt["no"] as Node3D).rotation.y = alvo
+		return
+	if mudou:
+		Estado.tocar("porta_abre" if aberta else "porta_fecha", (pt["no"] as Node3D).global_position, -6.0)
 	var tw := create_tween().set_trans(Tween.TRANS_SINE)
-	tw.tween_property(pt["no"], "rotation:y", pt["ang"] if aberta else 0.0, tempo)
+	tw.tween_property(pt["no"], "rotation:y", alvo, tempo)
+
+func porta_aberta(nome: String) -> bool:
+	return portas.get(nome, {}).get("aberta_agora", false)
 
 ## Tira da malha do mundo os triângulos que ficam inteiros dentro da caixa (min, max)
 ## e põe num nó próprio, com o pivô em "pivo" (a dobradiça). Serve pra portas e janelas
