@@ -15,6 +15,7 @@ const UMA_VEZ := ["JumpScare", "Atacar", "Levantar", "Ficar_de_quatro", "Rugido"
 var no: Node3D
 var anim: AnimationPlayer
 var mundo: Node3D        # pra andar seguindo a altura do chão (opcional)
+var _tw: Tween           # a caminhada em andamento
 
 func _init(n: Node3D, m: Node3D = null) -> void:
 	no = n
@@ -52,7 +53,10 @@ func andar_ate(alvo: Vector3, vel := 1.2, anim_andar := "Andando_loop") -> void:
 	var y_fim := alvo.y
 	if mundo:
 		y_fim = mundo.chao(alvo.x, alvo.z)
+	if _tw and _tw.is_valid():
+		_tw.kill()
 	var tw := no.create_tween()
+	_tw = tw
 	tw.tween_property(no, "global_position", Vector3(alvo.x, y_fim, alvo.z), max(d.length() / vel, 0.05))
 	await tw.finished
 
@@ -69,6 +73,8 @@ func olhar(p: Vector3) -> void:
 
 ## Põe o personagem no chão em (x, z), olhando pra (lx, lz) se der
 func por(x: float, z: float, olhar_p = null) -> void:
+	if _tw and _tw.is_valid():   # cancela uma caminhada que ainda estava andando
+		_tw.kill()
 	no.visible = true
 	no.global_position = Vector3(x, mundo.chao(x, z) if mundo else no.global_position.y, z)
 	if olhar_p != null:

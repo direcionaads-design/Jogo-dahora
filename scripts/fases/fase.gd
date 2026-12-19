@@ -471,6 +471,57 @@ func luz_temp(pos: Vector3, cor: Color, energia: float, alcance: float, tempo: f
 		get_tree().create_timer(tempo).timeout.connect(func(): if is_instance_valid(l): l.queue_free())
 	return l
 
+# ---------- o vô mirando (poseAtirando do navegador, simplificada) ----------
+var _arma: Node3D
+## Põe a espingarda no ombro direito e dobra os braços na direção do cano
+func pose_atirando(vo: NPC) -> void:
+	vo.tocar("Parado", 0.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if vo.anim:
+		vo.anim.pause()
+	var sk := vo.no.find_child("Skeleton3D", true, false) as Skeleton3D
+	if sk:
+		var base := vo.no.global_transform.basis
+		# direções no espaço do modelo (+z = pra frente, -x = lado direito dele)
+		for par in [["mixamorig_RightArm", "mixamorig_RightForeArm", Vector3(0.15, -0.55, 0.8)],
+				["mixamorig_RightForeArm", "mixamorig_RightHand", Vector3(0.55, 0.25, 0.8)],
+				["mixamorig_LeftArm", "mixamorig_LeftForeArm", Vector3(-0.35, -0.35, 0.9)],
+				["mixamorig_LeftForeArm", "mixamorig_LeftHand", Vector3(-0.3, 0.12, 1.0)]]:
+			var i := sk.find_bone(par[0])
+			var c := sk.find_bone(par[1])
+			if i < 0 or c < 0:
+				continue
+			# gira o osso pra que ele (do ombro até o filho) aponte pra direção pedida
+			var alvo: Vector3 = (sk.global_transform.basis.inverse() * (base * (par[2] as Vector3))).normalized()
+			var g := sk.get_bone_global_pose(i)
+			var atual := (sk.get_bone_global_pose(c).origin - g.origin).normalized()
+			g.basis = Basis(Quaternion(atual, alvo)) * g.basis
+			sk.set_bone_global_pose(i, g)
+	_arma = mundo.criar("espingarda_vo", Vector3.ZERO) as Node3D
+	mundo.remove_child(_arma)
+	vo.no.add_child(_arma)
+	_arma.transform = Transform3D(Basis.from_euler(Vector3(0.04, 0.05, 0)), Vector3(-0.11, 1.37, 0.15))
+
+## O tranco do tiro
+func recuo(vo: NPC) -> void:
+	if not is_instance_valid(_arma):
+		return
+	var tw := create_tween()
+	tw.tween_property(_arma, "rotation:x", -0.25, 0.05)
+	tw.tween_property(_arma, "rotation:x", 0.04, 0.3)
+	var tw2 := create_tween()
+	tw2.tween_property(vo.no, "position", vo.no.position - vo.no.global_transform.basis.z * 0.08, 0.05)
+	tw2.tween_property(vo.no, "position", vo.no.position, 0.3)
+
+func tira_arma(vo: NPC) -> void:
+	if is_instance_valid(_arma):
+		_arma.queue_free()
+	_arma = null
+	if vo.anim:
+		vo.anim.play()
+
+
 ## Ao sair da fase, tira os personagens que ela criou (cada fase cria os seus)
 func _exit_tree() -> void:
 	for k in _npcs:
@@ -479,3 +530,5 @@ func _exit_tree() -> void:
 	for l in _luzes:
 		if is_instance_valid(l):
 			l.queue_free()
+	if is_instance_valid(_arma):
+		_arma.queue_free()

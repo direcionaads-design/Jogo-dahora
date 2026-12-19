@@ -125,6 +125,9 @@ func _process(dt: float) -> void:
 				var mp: Array = Labirinto.mpath()
 				var q: Vector2 = mp[mp.size() - 3]
 				_vai(q.x, q.y)
+			"Sair com o vô":   # fase 7B
+				var sv: Vector2 = Mundo.H(0, 5.3)
+				_vai(sv.x, sv.y)
 			"Voltar pra mesa":
 				var m: Vector2 = main.mundo.ponto("mesa")
 				jog.global_position = Vector3(m.x, jog.global_position.y, m.y + 0.95)

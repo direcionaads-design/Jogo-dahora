@@ -43,7 +43,6 @@ var _pontos: Array = []        # o rastro: os próximos pontos
 var _bolinhas: Array[MeshInstance3D] = []
 var _qte := false
 var _qte_n := 0
-var _arma: Node3D
 var _milho_pronto := false
 
 func _process(dt: float) -> void:
@@ -142,7 +141,7 @@ func rodar() -> void:
 	lobo.modo = "off"
 	lucas.no.visible = false
 	var vo := npc("vo")
-	_tira_arma(vo)
+	tira_arma(vo)
 	vo.por(-1.0, 3.2, _pp())
 	vo.tocar("Parado")
 	var vovo := npc("vovo")
@@ -755,7 +754,7 @@ func _cena_vo() -> void:
 	var vo := npc("vo")
 	vo.por(vx, vz)
 	vo.no.rotation.y = atan2(lobo.x - vx, lobo.z - vz)
-	await _pose_atirando(vo)
+	await pose_atirando(vo)
 	_mira = Vector3(vx, mundo.chao(vx, vz) + 1.4, vz)
 	_mira_vel = 14.0
 	pensar("VÔ: \"MATEUS! ABAIXA!\"", 2.2)
@@ -771,7 +770,7 @@ func _cena_vo() -> void:
 	Estado.tremor = 1.4
 	vermelho(0.1, 0.15)
 	luz_temp(Vector3(vx, mundo.chao(vx, vz) + 1.4, vz + 0.8), Color(1.0, 0.85, 0.55), 6.0, 9.0, 0.09)
-	_recuo(vo)
+	recuo(vo)
 	lobo.rosnar(1.3)
 	Estado.tocar("snarl%d" % randi_range(0, 2), Vector3(lobo.x, 1.5, lobo.z), 2.0, 1.3)
 	await esperar(0.25)
@@ -779,7 +778,7 @@ func _cena_vo() -> void:
 	lobo.pose = "crawl"
 	lobo.modo = "flee"
 	await esperar(1.0)
-	_tira_arma(vo)
+	tira_arma(vo)
 	vo.tocar("Parado")
 	vo.olhar(jog.global_position)
 	_mira = Vector3(0, 1.2, 4)
@@ -794,55 +793,6 @@ func _cena_vo() -> void:
 	feito("CORRA! Fuja pelo labirinto de milho até a cerca")
 	vo.olhar(jog.global_position)
 	vo.tocar("Falando")
-
-# ---------- o vô mirando (poseAtirando do navegador, simplificada) ----------
-## Põe a espingarda no ombro direito e dobra os braços na direção do cano
-func _pose_atirando(vo: NPC) -> void:
-	vo.tocar("Parado", 0.0)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	if vo.anim:
-		vo.anim.pause()
-	var sk := vo.no.find_child("Skeleton3D", true, false) as Skeleton3D
-	if sk:
-		var base := vo.no.global_transform.basis
-		# direções no espaço do modelo (+z = pra frente, -x = lado direito dele)
-		for par in [["mixamorig_RightArm", "mixamorig_RightForeArm", Vector3(0.15, -0.55, 0.8)],
-				["mixamorig_RightForeArm", "mixamorig_RightHand", Vector3(0.55, 0.25, 0.8)],
-				["mixamorig_LeftArm", "mixamorig_LeftForeArm", Vector3(-0.35, -0.35, 0.9)],
-				["mixamorig_LeftForeArm", "mixamorig_LeftHand", Vector3(-0.3, 0.12, 1.0)]]:
-			var i := sk.find_bone(par[0])
-			var c := sk.find_bone(par[1])
-			if i < 0 or c < 0:
-				continue
-			# gira o osso pra que ele (do ombro até o filho) aponte pra direção pedida
-			var alvo: Vector3 = (sk.global_transform.basis.inverse() * (base * (par[2] as Vector3))).normalized()
-			var g := sk.get_bone_global_pose(i)
-			var atual := (sk.get_bone_global_pose(c).origin - g.origin).normalized()
-			g.basis = Basis(Quaternion(atual, alvo)) * g.basis
-			sk.set_bone_global_pose(i, g)
-	_arma = mundo.criar("espingarda_vo", Vector3.ZERO) as Node3D
-	mundo.remove_child(_arma)
-	vo.no.add_child(_arma)
-	_arma.transform = Transform3D(Basis.from_euler(Vector3(0.04, 0.05, 0)), Vector3(-0.11, 1.37, 0.15))
-
-## O tranco do tiro
-func _recuo(vo: NPC) -> void:
-	if not is_instance_valid(_arma):
-		return
-	var tw := create_tween()
-	tw.tween_property(_arma, "rotation:x", -0.25, 0.05)
-	tw.tween_property(_arma, "rotation:x", 0.04, 0.3)
-	var tw2 := create_tween()
-	tw2.tween_property(vo.no, "position", vo.no.position - vo.no.global_transform.basis.z * 0.08, 0.05)
-	tw2.tween_property(vo.no, "position", vo.no.position, 0.3)
-
-func _tira_arma(vo: NPC) -> void:
-	if is_instance_valid(_arma):
-		_arma.queue_free()
-	_arma = null
-	if vo.anim:
-		vo.anim.play()
 
 # ---------- robô de teste: corre seguindo o rastro ----------
 func _bot(dt: float) -> void:

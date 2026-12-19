@@ -244,6 +244,10 @@ func _toca(n: String, v := 1.0, mistura := 0.25) -> void:
 func _animar() -> void:
 	match pose:
 		"jumpscare": _toca("JumpScare", 1.0, 0.05)
+		"janela":   # forçando a janela: o ataque repetido
+			if anim and (anim.assigned_animation != "Atacar" or not anim.is_playing()):
+				anim.play("Atacar", 0.15, randf_range(0.9, 1.25))
+		"stand": _toca("Parado")
 		"roar": _toca("Rugido")
 		"rise": _toca("Levantar", 0.6, 0.3)
 		"sniff": _toca("Farejando", 1.0, 0.4)

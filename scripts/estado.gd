@@ -15,6 +15,7 @@ var pecas_feitas: Array[String] = []   # peças de roupa já desviradas no matad
 var segredos: Array[String] = [] # segredos achados (fiado, jornal, foto, pagina, bilhete, santinho...)
 var finais_vistos: Array[int] = []
 var sina_falou := false         # pegou o número do homem de capa na festa (fase 4)
+var sina_ligou := false         # ligou pro homem de capa (fase 7)
 var diario_lido := false        # leu o diário do Osmair na tapera (fase 3A)
 var lenda := -1                  # lenda que a vó contou na fase 0 (3 = o lobisomem que pede licença)
 var objetivos: Array = []        # [{"txt": "...", "feito": false}]
