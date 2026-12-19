@@ -121,6 +121,10 @@ func _process(dt: float) -> void:
 				_vai(16.0 + 3.0 * sin(alvo_z / 25.0), alvo_z)
 			"Ver o que tá acontecendo lá fora":
 				_vai(2.5, 5.9)
+			"Seguir o rastro até o Lucas":   # fase 5: a célula antes da do Lucas
+				var mp: Array = Labirinto.mpath()
+				var q: Vector2 = mp[mp.size() - 3]
+				_vai(q.x, q.y)
 			"Voltar pra mesa":
 				var m: Vector2 = main.mundo.ponto("mesa")
 				jog.global_position = Vector3(m.x, jog.global_position.y, m.y + 0.95)
@@ -157,6 +161,6 @@ func _usa_mais_perto(jog) -> void:
 			jog.global_position = Vector3(p.x, main.mundo.chao(p.x, p.z) + 0.05, p.z) + Vector3(0.6, 0, 0.6)
 		jog.olhar_para(p, 0.05)
 		print("        USA: ", melhor.texto)
-		if melhor.get_parent().name.begins_with("Segredo_") or melhor.texto == "Falar com o homem de capa":
+		if melhor.get_parent().name.begins_with("Segredo_") or melhor.texto == "Falar com o homem de capa" or melhor.texto.begins_with("Olhar a"):
 			_lidos.append(melhor.texto)
 		melhor.usar(jog)

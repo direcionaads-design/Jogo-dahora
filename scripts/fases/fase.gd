@@ -216,6 +216,11 @@ const LUZES := {
 	"barraca1": [Vector3(-4.0, 1.9, 148.0), Color(1.0, 0.8, 0.45), 7.0],
 	"barraca2": [Vector3(5.0, 1.9, 148.0), Color(1.0, 0.8, 0.45), 7.0],
 	"capela": [Vector3(-9.0, 3.0, 158.5), Color(1.0, 0.85, 0.6), 6.0],
+	# a fuga do milharal (fase 6): a casa acesa lá no fundo, o luar na cerca, o lampião e o poste
+	"casaForte": [Vector3(0.5, 2.4, 8.4), Color(1.0, 0.75, 0.42), 11.0],
+	"luaCerca": [Vector3(-2.6, 3.0, 43.5), Color(0.62, 0.7, 0.95), 9.0],
+	"lampiao": [Vector3(-2.6, 1.3, 42.5), Color(1.0, 0.68, 0.3), 6.0],
+	"poste": [Vector3(1.5, 6.0, 14.2), Color(1.0, 0.85, 0.55), 16.0],
 }
 var _luzes: Array[OmniLight3D] = []
 
@@ -431,3 +436,46 @@ func rastro_pes(pai: Node3D, x0: float, z0: float, a: float, n: int, s := 1.0) -
 		var l := lado * 0.19 * s
 		pegada(pai, x0 + fx * d + fz * l, z0 + fz * d - fx * l, a + lado * 0.06, s * 0.95, k % 2 == 1)
 
+
+# ---------- sustos (POST.red, G.fovPunch, P.look com hold, G.flicker) ----------
+## Tela vermelha por um instante (o POST.red do navegador)
+func vermelho(v: float, t := 0.25) -> void:
+	Estado.tinta_vermelha = v
+	get_tree().create_timer(t).timeout.connect(func(): Estado.tinta_vermelha = 0.0)
+
+## A vista "fecha" no que o Mateus olha (G.fovPunch): amt 0,3 = 30% de zoom
+func fov_soco(amt: float, d: float) -> void:
+	var tw := create_tween()
+	tw.tween_property(jog.cam, "fov", 70.0 * (1.0 - amt), d * 0.35).set_trans(Tween.TRANS_SINE)
+	tw.tween_interval(d * 0.3)
+	tw.tween_property(jog.cam, "fov", 70.0, d * 0.5).set_trans(Tween.TRANS_SINE)
+
+## Vira a cabeça aos poucos pra um ponto (chame todo quadro: o "P.look com hold")
+func seguir_olhar(p: Vector3, dt: float, rapidez := 8.0) -> void:
+	var d := p - jog.cam.global_position
+	var yaw := atan2(-d.x, -d.z)
+	var pitch := atan2(d.y, Vector2(d.x, d.z).length())
+	var k := minf(1.0, dt * rapidez)
+	jog.rotation.y = lerp_angle(jog.rotation.y, yaw, k)
+	jog.cam.rotation.x = lerpf(jog.cam.rotation.x, pitch, k)
+
+## Uma luz que aparece e some sozinha (as luzes de LIT.unshift do navegador)
+func luz_temp(pos: Vector3, cor: Color, energia: float, alcance: float, tempo: float) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.light_color = cor
+	l.light_energy = energia
+	l.omni_range = alcance
+	mundo.add_child(l)
+	l.global_position = pos
+	if tempo > 0:
+		get_tree().create_timer(tempo).timeout.connect(func(): if is_instance_valid(l): l.queue_free())
+	return l
+
+## Ao sair da fase, tira os personagens que ela criou (cada fase cria os seus)
+func _exit_tree() -> void:
+	for k in _npcs:
+		if is_instance_valid(_npcs[k].no):
+			_npcs[k].no.queue_free()
+	for l in _luzes:
+		if is_instance_valid(l):
+			l.queue_free()

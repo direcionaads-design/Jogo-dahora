@@ -177,6 +177,162 @@ func separar(nome: String, mn: Vector3, mx: Vector3, pivo: Vector3) -> Node3D:
 	add_child(no)
 	return no
 
+# ---------- o milharal na fuga (fase 6) ----------
+## O milho do mapa vem "assado" numa malha só. Na fuga o navegador tira umas paredes de milho
+## (o corredor comprido, a brecha do beco) e tampa outras. Aqui a gente tira os triângulos
+## dessas áreas da malha e, pra tampar, copia um pedaço da parede de milho da borda oeste.
+var _milho_orig := {}          # MeshInstance3D -> a malha original (pra voltar tudo no "tentar de novo")
+var _milho_clones: Array[Node] = []
+var _milho_tirados: Array[int] = []   # caixas de colisão do milho desligadas
+var _milho_postos: Array[Node] = []   # caixas novas
+
+func _milho_malhas() -> Array:
+	var cena := get_node_or_null("mundo_milho")
+	return [] if cena == null else cena.find_children("*", "MeshInstance3D", true, false)
+
+static func _no_ret(x: float, z: float, rects: Array, m := 0.0) -> bool:
+	for r in rects:
+		if x > r[0] - m and x < r[2] + m and z > r[1] and z < r[3]:
+			return true
+	return false
+
+## Tira o milho (os triângulos com o centro dentro de algum retângulo [x0, z0, x1, z1])
+func milho_tirar(rects: Array) -> void:
+	for mi: MeshInstance3D in _milho_malhas():
+		if not _milho_orig.has(mi):
+			_milho_orig[mi] = mi.mesh
+		var m := mi.mesh as ArrayMesh
+		var xf := mi.global_transform
+		var nova := ArrayMesh.new()
+		for si in m.get_surface_count():
+			var arr := m.surface_get_arrays(si)
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(vs.size()))
+			var fica := PackedInt32Array()
+			for t in range(0, idx.size(), 3):
+				var c := (xf * vs[idx[t]] + xf * vs[idx[t + 1]] + xf * vs[idx[t + 2]]) / 3.0
+				if not _no_ret(c.x, c.z, rects, 0.15):
+					fica.append_array([idx[t], idx[t + 1], idx[t + 2]])
+			arr[Mesh.ARRAY_INDEX] = fica
+			nova.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		mi.mesh = nova
+
+## Põe milho nos retângulos, copiando um pedaço da parede oeste do milharal (x -40,5 a -39,1)
+func milho_por(rects: Array) -> void:
+	var malhas := _milho_malhas()
+	for r in rects:
+		var w: float = r[2] - r[0]
+		var d: float = r[3] - r[1]
+		var deitado := w > d   # retângulo comprido no x: gira o pedaço copiado 90°
+		var comp := maxf(w, d)
+		var larg := minf(w, d)
+		var z0 := 60.0
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var achou := false
+		for mi: MeshInstance3D in malhas:
+			var m: ArrayMesh = _milho_orig.get(mi, mi.mesh)
+			var xf := mi.global_transform
+			for si in m.get_surface_count():
+				var arr := m.surface_get_arrays(si)
+				var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(vs.size()))
+				var uv = arr[Mesh.ARRAY_TEX_UV]
+				var cor = arr[Mesh.ARRAY_COLOR]
+				var nor = arr[Mesh.ARRAY_NORMAL]
+				for t in range(0, idx.size(), 3):
+					var c := (xf * vs[idx[t]] + xf * vs[idx[t + 1]] + xf * vs[idx[t + 2]]) / 3.0
+					if c.x < -40.5 or c.x > -39.1 or c.z < z0 or c.z > z0 + comp:
+						continue
+					achou = true
+					for k in 3:
+						var v := idx[t + k]
+						var g := xf * vs[v]
+						# local no pedaço doador: (a, b) = (através, ao longo)
+						var a := (g.x + 39.8) * (larg / 1.4)
+						var b := g.z - (z0 + comp * 0.5)
+						var pos := Vector3(r[0] + w * 0.5 + (b if deitado else a), g.y, r[1] + d * 0.5 + (a if deitado else b))
+						if uv != null:
+							st.set_uv(uv[v])
+						if cor != null:
+							st.set_color(cor[v])
+						if nor != null:
+							var n: Vector3 = nor[v]
+							st.set_normal(Vector3(n.z, n.y, n.x) if deitado else n)
+						st.add_vertex(pos)
+		if not achou:
+			continue
+		var no := MeshInstance3D.new()
+		no.mesh = st.commit()
+		no.material_override = malhas[0].material_override if malhas.size() > 0 else null
+		no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(no)
+		_milho_clones.append(no)
+
+## Corta as caixas de colisão do milho nos retângulos (corta() do navegador): desliga a caixa e põe os pedaços que sobram.
+## Os pedaços de um corte anterior também podem ser cortados de novo (duas aberturas na mesma parede).
+func milho_cortar(rects: Array) -> void:
+	for r in rects:
+		for i in solidos.size():
+			var corpo: StaticBody3D = solidos[i]
+			var forma := corpo.get_child(0) as CollisionShape3D
+			if corpo.get_meta("tag", "") != "milho" or forma.disabled or _milho_tirados.has(i):
+				continue
+			var b := _caixa_de(corpo)
+			if b[2] <= r[0] or b[0] >= r[2] or b[3] <= r[1] or b[1] >= r[3]:
+				continue
+			forma.set_deferred("disabled", true)
+			_milho_tirados.append(i)
+			_pedacos(b, r)
+		for corpo: StaticBody3D in _milho_postos.duplicate():
+			if not is_instance_valid(corpo) or corpo.is_queued_for_deletion():
+				continue
+			var b := _caixa_de(corpo)
+			if b[2] <= r[0] or b[0] >= r[2] or b[3] <= r[1] or b[1] >= r[3]:
+				continue
+			_milho_postos.erase(corpo)
+			corpo.queue_free()
+			_pedacos(b, r)
+
+func _caixa_de(corpo: StaticBody3D) -> Array:
+	var tam: Vector3 = ((corpo.get_child(0) as CollisionShape3D).shape as BoxShape3D).size
+	return [corpo.position.x - tam.x / 2, corpo.position.z - tam.z / 2, corpo.position.x + tam.x / 2, corpo.position.z + tam.z / 2]
+
+## O que sobra da caixa b fora do retângulo r
+func _pedacos(b: Array, r: Array) -> void:
+	for q in [[b[0], b[1], r[0], b[3]], [r[2], b[1], b[2], b[3]], [maxf(b[0], r[0]), b[1], minf(b[2], r[2]), r[1]], [maxf(b[0], r[0]), r[3], minf(b[2], r[2]), b[3]]]:
+		if q[2] - q[0] > 0.01 and q[3] - q[1] > 0.01:
+			milho_caixa(q)
+
+## Uma caixa de colisão nova de milho [x0, z0, x1, z1]
+func milho_caixa(q: Array) -> void:
+	var corpo := StaticBody3D.new()
+	var forma := CollisionShape3D.new()
+	var caixa := BoxShape3D.new()
+	caixa.size = Vector3(q[2] - q[0], 4.0, q[3] - q[1])
+	forma.shape = caixa
+	corpo.add_child(forma)
+	corpo.collision_layer = 2
+	corpo.set_meta("tag", "milho_fuga")
+	add_child(corpo)
+	corpo.position = Vector3((q[0] + q[2]) * 0.5, chao((q[0] + q[2]) * 0.5, (q[1] + q[3]) * 0.5) + 1.5, (q[1] + q[3]) * 0.5)
+	_milho_postos.append(corpo)
+
+## Volta o milharal como era (fechaPassagem do navegador)
+func milho_restaurar() -> void:
+	for mi in _milho_orig:
+		if is_instance_valid(mi):
+			mi.mesh = _milho_orig[mi]
+	_milho_orig.clear()
+	for n in _milho_clones + _milho_postos:
+		if is_instance_valid(n):
+			n.queue_free()
+	_milho_clones.clear()
+	_milho_postos.clear()
+	for i in _milho_tirados:
+		(solidos[i].get_child(0) as CollisionShape3D).set_deferred("disabled", false)
+	_milho_tirados.clear()
+
 func _material(tipo: String) -> Material:
 	match tipo:
 		"chao":
