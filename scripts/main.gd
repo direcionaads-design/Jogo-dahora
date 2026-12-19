@@ -47,7 +47,7 @@ func _ready() -> void:
 ## Ordem das fases já portadas. Cada uma é um script em scripts/fases/ (extends Fase).
 ## Pra testar uma fase direto: Projeto > Configurações do Projeto > Geral > Aplicação > Executar,
 ## ou rode com o argumento "--fase=f0" (Depurar > Personalizar argumentos de execução).
-const FASES := ["f0", "f0b", "f1", "f2", "f3a"]
+const FASES := ["f0", "f0b", "f1", "f2", "f3a", "f3b"]
 
 func _rodar_fases() -> void:
 	var inicio := 0
@@ -68,7 +68,7 @@ func _rodar_fases() -> void:
 		get_tree().quit()
 		return
 	# o resto ainda não foi portado
-	await ui.card("Continua...", "A fase 3B (a conversa na varanda) é a próxima a ser portada.", 600.0)
+	await ui.card("Continua...", "A fase 4 (a festa da capela) é a próxima a ser portada.", 600.0)
 
 # ---------- luz e neblina ----------
 func _ambiente() -> void:
@@ -105,6 +105,16 @@ func hora(qual: String) -> void:
 			env.fog_light_color = Color(0.7, 0.74, 0.7)
 			env.fog_density = 0.008
 			env.ambient_light_energy = 0.8
+			jogador.lanterna.visible = false
+		"fimtarde":   # o fim da tarde: sol baixo, laranja, e a sombra comprida
+			sol.rotation_degrees = Vector3(-9, 70, 0)
+			sol.light_energy = 0.85
+			sol.light_color = Color(1.0, 0.66, 0.38)
+			mat.sky_top_color = Color(0.32, 0.38, 0.6)
+			mat.sky_horizon_color = Color(0.95, 0.62, 0.4)
+			env.fog_light_color = Color(0.75, 0.55, 0.42)
+			env.fog_density = 0.01
+			env.ambient_light_energy = 0.55
 			jogador.lanterna.visible = false
 		"noite", "madrugada", "matadouro":
 			sol.rotation_degrees = Vector3(-50, 60, 0)
