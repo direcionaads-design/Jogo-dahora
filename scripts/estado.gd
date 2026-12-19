@@ -73,6 +73,13 @@ func add_objetivo(txt: String) -> void:
 	objetivos.append({"txt": txt, "feito": false})
 	objetivo_mudou.emit(objetivos)
 
+## Troca o texto de uma tarefa (o setObjText do navegador: "Regar os canteiros (1/2)")
+func renomear_objetivo(velho: String, novo: String) -> void:
+	for o in objetivos:
+		if o.txt == velho:
+			o.txt = novo
+	objetivo_mudou.emit(objetivos)
+
 ## Some uma tarefa sem marcar como feita
 func tirar_objetivo(txt: String) -> void:
 	objetivos = objetivos.filter(func(o): return o.txt != txt)

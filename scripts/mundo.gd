@@ -266,15 +266,21 @@ func criar(k: String, pos: Vector3, rot_y := 0.0) -> Node3D:
 func chao(x: float, z: float) -> float:
 	var s := get_world_3d().direct_space_state
 	var topo := 200.0
-	var achado := 0.0
+	var batidas: Array[float] = []
 	for i in 8:
 		var q := PhysicsRayQueryParameters3D.create(Vector3(x, topo, z), Vector3(x, -50, z), 1)
 		var r := s.intersect_ray(q)
 		if r.is_empty():
 			break
-		achado = r.position.y
-		topo = achado - 0.05
-	return achado
+		batidas.append(r.position.y)
+		topo = r.position.y - 0.05
+	if batidas.is_empty():
+		return 0.0
+	# debaixo do mapa inteiro tem uma laje a -0,25 m (vem do modelo do mundo):
+	# se a última batida tem outra logo acima (menos de 40 cm), ela é a laje e fica de fora
+	if batidas.size() >= 2 and batidas[-2] - batidas[-1] < 0.4:
+		batidas.pop_back()
+	return batidas[-1]
 
 ## Pontos da planta da casa (CASA do navegador), já na casa aumentada. Ex.: ponto("mesa")
 func ponto(k: String) -> Vector2:

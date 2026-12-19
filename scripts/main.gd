@@ -31,6 +31,12 @@ func _ready() -> void:
 	jogador.global_position = Vector3(1.0, mundo.chao(1.0, 11.0) + 0.05, 11.0)
 	jogador.rotation.y = 0.0   # olhando pra casa (-z)
 	hora("tarde")
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--foto="):   # ferramenta de teste (teste/foto.gd): só tira fotos
+			var foto := Node.new()
+			foto.set_script(load("res://teste/foto.gd"))
+			add_child(foto)
+			return
 	if "--bot" in OS.get_cmdline_user_args():
 		var bot := Node.new()
 		bot.set_script(load("res://teste/bot.gd"))
@@ -41,7 +47,7 @@ func _ready() -> void:
 ## Ordem das fases já portadas. Cada uma é um script em scripts/fases/ (extends Fase).
 ## Pra testar uma fase direto: Projeto > Configurações do Projeto > Geral > Aplicação > Executar,
 ## ou rode com o argumento "--fase=f0" (Depurar > Personalizar argumentos de execução).
-const FASES := ["f0", "f0b"]
+const FASES := ["f0", "f0b", "f1"]
 
 func _rodar_fases() -> void:
 	var inicio := 0
@@ -61,7 +67,7 @@ func _rodar_fases() -> void:
 		get_tree().quit()
 		return
 	# o resto ainda não foi portado
-	await ui.card("Continua...", "A fase 1 (as tarefas com o vô) é a próxima a ser portada.", 600.0)
+	await ui.card("Continua...", "A fase 2 (a cozinha com a vó) é a próxima a ser portada.", 600.0)
 
 # ---------- luz e neblina ----------
 func _ambiente() -> void:

@@ -44,7 +44,7 @@ func rodar() -> void:
 
 # ------------------------------------------------------------------ chegada
 func chegada() -> void:
-	carro = _instancia("carro_pais")
+	carro = instancia("carro_pais")
 	if carro:
 		carro.visible = true
 		carro.global_position = mundo.no_chao(10.5, 4.2)
@@ -163,13 +163,6 @@ func _vo_sentado(vo: NPC) -> void:
 	vo.por(VO_SOFA.x, VO_SOFA.y)
 	vo.no.rotation.y = 0.0   # o sofá fica encostado na parede de trás e olha pra +z
 	vo.tocar("Sentado_loop")
-
-## Acha um modelo que já veio no mapa (instancias.json) pela chave
-func _instancia(k: String) -> Node3D:
-	for n in mundo.instancias:
-		if n.get_meta("k", "") == k:
-			return n
-	return null
 
 # ------------------------------------------------------------------ vendinha
 func vendinha() -> void:
@@ -498,21 +491,6 @@ func receita_bolinho() -> void:
 	await pensar_w("O cheiro já tá subindo... igualzinho quando eu era pequeno.", 3)
 	jog.mult_vel = 1.0
 	jog.sem_correr = false
-
-## Comer sentado (o comer() do navegador): cada clique ou E é uma mordida
-func comer(cadeira: Vector2, alvo: Vector2, n: int) -> void:
-	jog.pode_mover = false
-	put(cadeira.x, cadeira.y, alvo.x, alvo.y)
-	jog.altura_olhos = 1.15   # sentado
-	await olhar(alvo.x, 0.8, alvo.y, 0.5)
-	for i in n:
-		ui.dica("[E] ou clique: dar uma mordida (%d/%d)" % [i + 1, n])
-		await apertar()
-		Estado.tocar("comer", null, -4.0)
-		await esperar(0.9)
-	ui.dica("")
-	jog.altura_olhos = 1.62
-	jog.pode_mover = true
 
 # ------------------------------------------------------------------ a noite
 func noite() -> void:

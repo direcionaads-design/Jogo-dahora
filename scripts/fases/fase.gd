@@ -224,3 +224,119 @@ func radio_off() -> void:
 	if is_instance_valid(_radio):
 		_radio.queue_free()
 	_radio = null
+
+# ---------- modelos que já vêm no mapa ----------
+## Acha um modelo que já veio no mapa (instancias.json) pela chave. n = qual deles (0 = o primeiro).
+func instancia(k: String, n := 0) -> Node3D:
+	for no in mundo.instancias:
+		if no.get_meta("k", "") == k:
+			if n == 0:
+				return no
+			n -= 1
+	return null
+
+## Todos os modelos do mapa com essa chave (ex.: as galinhas)
+func instancias(k: String) -> Array:
+	return mundo.instancias.filter(func(no): return no.get_meta("k", "") == k)
+
+## Uma peça dentro do modelo (ex.: peca(poco, "Balde_poco"))
+func peca(raiz: Node, nome: String) -> Node3D:
+	return raiz.find_child(nome, true, false) as Node3D
+
+# ---------- comer sentado ----------
+## O comer() do navegador: senta, olha pro prato e cada clique ou E é uma mordida.
+## cafe = true: entre as mordidas, um gole de café.
+func comer(cadeira: Vector2, alvo: Vector2, n: int, cafe := false) -> void:
+	jog.pode_mover = false
+	put(cadeira.x, cadeira.y, alvo.x, alvo.y)
+	jog.altura_olhos = 1.15   # sentado
+	await olhar(alvo.x, 0.8, alvo.y, 0.5)
+	for i in n:
+		ui.dica("[E] ou clique: dar uma mordida (%d/%d)" % [i + 1, n])
+		await apertar()
+		Estado.tocar("comer", null, -4.0)
+		await esperar(0.9)
+		if cafe and i % 2 == 1:
+			Estado.tocar("beber_cafe", null, -6.0)
+			await esperar(0.8)
+	ui.dica("")
+	jog.altura_olhos = 1.62
+	jog.pode_mover = true
+
+# ---------- tela piscando (o piscar() do navegador) ----------
+func piscar(ao_apagar: Callable = Callable()) -> void:
+	await ui.fade(1, 0.05)
+	await esperar(0.13)
+	if ao_apagar.is_valid():
+		ao_apagar.call()
+	await ui.fade(0, 0.15)
+
+# ---------- o vulto na mata (vultoMata / vultoAndando do navegador) ----------
+## O Osmair todo de preto, parado ou andando lá longe entre as árvores.
+## Se o Mateus olhar direto pra ele um tempinho, a tela pisca e ele some ("Deve ser impressão minha").
+## cone = o quanto precisa mirar (rad); perto = chegou mais perto que isso, some sem ninguém ver.
+var _vm := {}
+
+func vulto_mata(x: float, z: float, alvo = null, cone := 0.0, perto := 14.0, t_ver := 0.22) -> void:
+	var os := npc("osmair")
+	os.por(x, z, alvo)
+	vulto(os, true)
+	os.tocar("Parado_loop")
+	_vm = {"n": os, "cone": cone, "perto": perto, "t_ver": t_ver, "t": 0.0, "rota": [], "i": 1, "vel": 0.85}
+
+## Um vulto que anda por uma rota (vai e volta)
+func vulto_andando(rota: Array, vel := 0.85, cone := 0.0, perto := 14.0, t_ver := 0.22) -> void:
+	vulto_mata(rota[0].x, rota[0].y, rota[1], cone, perto, t_ver)
+	_vm.rota = rota
+	_vm.vel = vel
+	_vm.n.tocar("Andando_loop")
+
+func vulto_some() -> void:
+	if _vm.is_empty():
+		return
+	var os: NPC = _vm.n
+	_vm = {}
+	os.no.visible = false
+	vulto(os, false)
+
+func _process(dt: float) -> void:
+	_vulto_tick(dt)
+
+## (se uma fase tiver o próprio _process, chame _vulto_tick(dt) lá dentro)
+func _vulto_tick(dt: float) -> void:
+	if _vm.is_empty() or jog == null:
+		return
+	var os: NPC = _vm.n
+	var p := os.no.global_position
+	var rota: Array = _vm.rota
+	if not rota.is_empty():   # anda até o próximo ponto; no fim da rota, volta
+		var alvo: Vector2 = rota[_vm.i]
+		var d2 := alvo - Vector2(p.x, p.z)
+		if d2.length() < 0.1:
+			_vm.i += 1
+			if _vm.i >= rota.size():
+				rota.reverse()
+				_vm.i = 1
+		else:
+			var passo: Vector2 = d2.normalized() * min(d2.length(), _vm.vel * dt)
+			os.no.global_position = Vector3(p.x + passo.x, mundo.chao(p.x + passo.x, p.z + passo.y), p.z + passo.y)
+			os.no.rotation.y = atan2(d2.x, d2.y)
+	var olho := jog.cam.global_position
+	var alvo3 := p + Vector3(0, 1.4, 0)
+	var d := Vector2(alvo3.x - olho.x, alvo3.z - olho.z).length()
+	var frente := -jog.cam.global_transform.basis.z
+	var ang := frente.angle_to((alvo3 - olho).normalized())
+	var lim: float = max(_vm.cone if _vm.cone > 0 else 0.045, atan2(0.7, d))
+	if d < 95.0 and ang < lim and not ui._caixa.visible:
+		_vm.t += dt
+	else:
+		_vm.t = max(0.0, _vm.t - dt)
+	if d < _vm.perto:
+		vulto_some()
+	elif _vm.t > _vm.t_ver:   # viu: a tela pisca e ele some; o Mateus acha que foi impressão
+		var n := os
+		_vm = {}
+		piscar(func():
+			n.no.visible = false
+			vulto(n, false))
+		get_tree().create_timer(0.65).timeout.connect(func(): pensar("O que foi isso?... Deve ser impressão minha.", 3.2))

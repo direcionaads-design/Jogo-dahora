@@ -16,6 +16,7 @@ var _intervalo := 4.0
 
 func _ready() -> void:
 	main = get_parent()
+	Estado.set_meta("bot", true)   # os minigames de segurar (lenha, manivela) jogam sozinhos
 	for a in OS.get_cmdline_user_args():
 		if a == "--rapido":
 			Engine.time_scale = 6.0
@@ -58,7 +59,7 @@ func _process(dt: float) -> void:
 		ui._avancou.emit()
 		return
 	# comer: espera um "usar" de verdade
-	if ui._dica.visible and ui._dica.text.contains("mordida"):
+	if ui._dica.visible and (ui._dica.text.contains("mordida") or ui._dica.text.contains("jogar o milho")):
 		var ev := InputEventAction.new()
 		ev.action = "usar"
 		ev.pressed = true
@@ -72,8 +73,19 @@ func _process(dt: float) -> void:
 			continue
 		match o.txt:
 			"Voltar pra casa":
-				if jog.global_position.x > 23.0:
-					jog.global_position = Vector3(22.6, jog.global_position.y, 60.4)
+				if jog.global_position.z > 50.0:   # fase 0: saindo da vendinha
+					if jog.global_position.x > 23.0:
+						jog.global_position = Vector3(22.6, jog.global_position.y, 60.4)
+				else:   # fase 1: das pegadas pro terreiro
+					_vai(2.0, 6.5)
+			"Encontrar o vô na varanda":
+				_vai(1.3, 7.6)
+			"Ajudar o vô no curral":
+				if not _tem("Pegar um saco de ração no paiol") and not _tem("Encher o cocho"):
+					_vai(26.0, -14.0)
+			"Ver por que o Billy tá latindo":
+				if dist2(jog, -3.0, 38.5) > 5.0:
+					_vai(-2.0, 35.0)
 			"Ver o céu lá fora, no terreiro":
 				jog.global_position = Vector3(0.5, main.mundo.chao(0.5, 9.5) + 0.05, 9.5)
 			"Ir ao banheiro (casinha nos fundos da casa)":
@@ -88,6 +100,21 @@ func _process(dt: float) -> void:
 			"Voltar pra mesa":
 				var m: Vector2 = main.mundo.ponto("mesa")
 				jog.global_position = Vector3(m.x, jog.global_position.y, m.y + 0.95)
+	_usa_mais_perto(jog)
+
+func _vai(x: float, z: float) -> void:
+	main.jogador.global_position = Vector3(x, main.mundo.chao(x, z) + 0.05, z)
+
+func _tem(txt: String) -> bool:
+	for o in Estado.objetivos:
+		if o.txt == txt and not o.feito:
+			return true
+	return false
+
+func dist2(jog: Node3D, x: float, z: float) -> float:
+	return Vector2(jog.global_position.x - x, jog.global_position.z - z).length()
+
+func _usa_mais_perto(jog) -> void:
 	# vai até a interação ativa mais perto e usa
 	var melhor = null
 	var md := 1e9
