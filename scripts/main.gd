@@ -47,7 +47,7 @@ func _ready() -> void:
 ## Ordem das fases já portadas. Cada uma é um script em scripts/fases/ (extends Fase).
 ## Pra testar uma fase direto: Projeto > Configurações do Projeto > Geral > Aplicação > Executar,
 ## ou rode com o argumento "--fase=f0" (Depurar > Personalizar argumentos de execução).
-const FASES := ["f0", "f0b", "f1", "f2", "f3a", "f3b"]
+const FASES := ["f0", "f0b", "f1", "f2", "f3a", "f3b", "f4"]
 
 func _rodar_fases() -> void:
 	var inicio := 0
@@ -62,13 +62,28 @@ func _rodar_fases() -> void:
 		f.iniciar(self)
 		Segredos.colocar(f)   # os papéis escondidos desta fase (scripts/segredos.gd)
 		await f.rodar()
+		var desvio := f.desvio
 		f.queue_free()
+		if desvio == "final":   # acabou num final: os créditos já passaram
+			print("BOT: FINAL")
+			if "--bot" in OS.get_cmdline_user_args():
+				get_tree().quit()
+				return
+			await ui.card("Fim", "Feche o jogo e aperte F5 pra jogar de novo.", 600.0)
+			return
+		if desvio != "":   # outro caminho, que ainda não foi portado
+			print("BOT: DESVIO ", desvio)
+			if "--bot" in OS.get_cmdline_user_args():
+				get_tree().quit()
+				return
+			await ui.card("Continua...", "Esse caminho (o Final 4, saindo cedo da festa) ainda não foi portado.", 600.0)
+			return
 	if "--bot" in OS.get_cmdline_user_args():
 		print("BOT: FIM DAS FASES")
 		get_tree().quit()
 		return
 	# o resto ainda não foi portado
-	await ui.card("Continua...", "A fase 4 (a festa da capela) é a próxima a ser portada.", 600.0)
+	await ui.card("Continua...", "A fase 5 (o milharal) é a próxima a ser portada.", 600.0)
 
 # ---------- luz e neblina ----------
 func _ambiente() -> void:

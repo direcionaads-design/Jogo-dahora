@@ -4,7 +4,7 @@ extends Node
 ## Com --prints=pasta ele salva prints da tela de tempos em tempos.
 ## Ele avança as falas, escolhe a primeira opção, vai até as interações e usa.
 
-const IGNORA := ["Fazer carinho no Billy", "Conversar com o seu Juliano", "Conversar com o vô", "Testar o telefone"]
+const IGNORA := ["Fazer carinho no Billy", "Conversar com o seu Juliano", "Conversar com o vô", "Testar o telefone", "Conversar"]
 var main: Node3D
 var _t := 0.0
 var _ultima_fala := ""
@@ -14,6 +14,7 @@ var _n_print := 0
 var _t_print := 0.0
 var _intervalo := 4.0
 var _lidos: Array = []   # segredos que ele já leu (lê cada um uma vez só)
+var _opcoes: Array = []  # --opcoes=3,0: as próximas escolhas (depois delas, sempre a primeira)
 
 func _ready() -> void:
 	main = get_parent()
@@ -21,6 +22,9 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a == "--rapido":
 			Engine.time_scale = 6.0
+		if a.begins_with("--opcoes="):
+			for o in a.trim_prefix("--opcoes=").split(","):
+				_opcoes.append(int(o))
 		if a.begins_with("--intervalo="):
 			_intervalo = float(a.trim_prefix("--intervalo="))
 		if a.begins_with("--prints="):
@@ -54,7 +58,9 @@ func _process(dt: float) -> void:
 	_t = 0.0
 	# escolhas e falas
 	if ui._opcoes.get_child_count() > 0:
-		ui._escolheu.emit(0)
+		var esc: int = _opcoes.pop_front() if _opcoes.size() > 0 else 0
+		print("        ESCOLHE: ", esc)
+		ui._escolheu.emit(mini(esc, ui._opcoes.get_child_count() - 1))
 		return
 	if ui._esperando:
 		ui._avancou.emit()
@@ -105,6 +111,16 @@ func _process(dt: float) -> void:
 				_vai(-26.5, -100.6)
 			"Sair da tapera":
 				_vai(72.0, -58.8)
+			"Encontrar o Lucas na estrada", "Avisar o Lucas que você num vai":   # fase 4
+				_vai(16.0 + 3.0 * sin(4.0 / 25.0) - 3.0, 4.0)
+			"Ir com a Ana pro banco atrás da capela":
+				_vai(-8.6, 166.2)
+			"Voltar pra casa pela estrada com o Lucas":
+				var vz: float = jog.global_position.z
+				var alvo_z := 136.0 if vz >= 138.0 else 75.0
+				_vai(16.0 + 3.0 * sin(alvo_z / 25.0), alvo_z)
+			"Ver o que tá acontecendo lá fora":
+				_vai(2.5, 5.9)
 			"Voltar pra mesa":
 				var m: Vector2 = main.mundo.ponto("mesa")
 				jog.global_position = Vector3(m.x, jog.global_position.y, m.y + 0.95)
@@ -129,6 +145,8 @@ func _usa_mais_perto(jog) -> void:
 	for n in get_tree().get_nodes_in_group("interagivel"):
 		if not n.ativo or not n.is_visible_in_tree() or n.texto in IGNORA or n.texto in _lidos:
 			continue
+		if n.texto == "Pôr ração pro Billy" and _tem("Pegar a ração na despensa (canto da cozinha)"):
+			continue
 		var d: float = n.global_position.distance_to(jog.global_position)
 		if d < md:
 			md = d
@@ -139,6 +157,6 @@ func _usa_mais_perto(jog) -> void:
 			jog.global_position = Vector3(p.x, main.mundo.chao(p.x, p.z) + 0.05, p.z) + Vector3(0.6, 0, 0.6)
 		jog.olhar_para(p, 0.05)
 		print("        USA: ", melhor.texto)
-		if melhor.get_parent().name.begins_with("Segredo_"):
+		if melhor.get_parent().name.begins_with("Segredo_") or melhor.texto == "Falar com o homem de capa":
 			_lidos.append(melhor.texto)
 		melhor.usar(jog)

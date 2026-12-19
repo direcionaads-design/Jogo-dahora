@@ -40,6 +40,7 @@ static func LIMITE_VENDINHA(x: float, z: float) -> bool:  # da fazenda até a ve
 static func LIMITE_LEITE(x: float, z: float) -> bool:     # até o seu Antônio e a casa do Osmair
 	return x > -42 and x < 44 and z > -124 and z < 14
 
+var desvio := ""               # "final": a fase acabou num final (para tudo); "fRuim" etc.: outro caminho
 var limite: Callable            # vazio = sem limite
 var limite_msg := ""            # frase própria (senão: "Num dá pra ir pra lá agora. Tenho que ...")
 var _ultimo_ok := Vector3.ZERO
@@ -104,6 +105,21 @@ func vulto(p: NPC, preto: bool) -> void:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	for mi: MeshInstance3D in p.no.find_children("*", "MeshInstance3D", true, false):
 		mi.material_override = mat
+
+# ---------- finais ----------
+## Os créditos de um final (creditos() do navegador): guarda o final visto e para as fases.
+## Ex.: await creditos("Final 3 de 8: ficar em casa", "Existem outros finais...")
+func creditos(final: String, dica: String) -> void:
+	var m := RegEx.create_from_string("Final (\\d)").search(final)
+	if m:
+		var n := int(m.get_string(1))
+		if not Estado.finais_vistos.has(n):
+			Estado.finais_vistos.append(n)
+		Estado.salvar()
+	jog.pode_mover = false
+	await ui.card("QUARESMA", final, 4.5)
+	await ui.card("Obrigado por jogar", "%s  ·  Finais: %d/8  ·  Segredos: %d/6" % [dica, Estado.finais_vistos.size(), Estado.segredos.size()], 5.5)
+	desvio = "final"
 
 # ---------- falas ----------
 func pensar_w(t: String, d := 3.0) -> void:
@@ -195,6 +211,11 @@ const LUZES := {
 	"quarto": [Vector3(4.0, 2.3, -3.2), Color(1.0, 0.72, 0.36), 5.0],
 	"varanda": [Vector3(0.0, 2.4, 5.6), Color(1.0, 0.75, 0.42), 6.0],
 	"fogao": [Vector3(-5.3, 0.9, -5.3), Color(1.0, 0.45, 0.15), 3.5],
+	# a festa da capela (fase 4)
+	"fogueira": [Vector3(0.0, 1.3, 154.0), Color(1.0, 0.5, 0.2), 16.0],
+	"barraca1": [Vector3(-4.0, 1.9, 148.0), Color(1.0, 0.8, 0.45), 7.0],
+	"barraca2": [Vector3(5.0, 1.9, 148.0), Color(1.0, 0.8, 0.45), 7.0],
+	"capela": [Vector3(-9.0, 3.0, 158.5), Color(1.0, 0.85, 0.6), 6.0],
 }
 var _luzes: Array[OmniLight3D] = []
 
