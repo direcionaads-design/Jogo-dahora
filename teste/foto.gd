@@ -24,9 +24,28 @@ func _ready() -> void:
 					break
 				print("   batida ", r.position.y, " ", r.collider.get_parent().name if r.collider.get_parent() else r.collider.name, " normal ", r.normal)
 				topo = r.position.y - 0.05
+		elif a.begins_with("--segredos="):   # põe os segredos e as pegadas de uma fase: --segredos=f0
+			var f := Fase.new()
+			main.add_child(f)
+			f.iniciar(main)
+			Estado.fase = a.trim_prefix("--segredos=")
+			Segredos.colocar(f)
+			var r := Node3D.new()
+			f.add_child(r)
+			f.rastro_pes(r, -1.5, 39.5, 0.3, 5, 1.1)
 		elif a.begins_with("--hora="):
 			main.hora(a.trim_prefix("--hora="))
 	DirAccess.make_dir_recursive_absolute(pasta)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--papel="):   # tira foto da tela de leitura de um segredo: --papel=jornal
+			for s in Segredos.LISTA:
+				if s["id"] == a.trim_prefix("--papel="):
+					main.ui.mostrar_papel(s["titulo"], s["texto"], "Segredo encontrado (1 de 6)", load("res://assets/img/%s.jpg" % s["img"]), s.get("verso", ""))
+			for k in 10:
+				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_png("%s/papel.png" % pasta)
+			get_tree().quit()
+			return
 	main.ui.visible = false
 	var j: Jogador = main.jogador
 	j.pode_mover = false

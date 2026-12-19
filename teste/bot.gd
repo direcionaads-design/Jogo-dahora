@@ -13,6 +13,7 @@ var _pasta := ""
 var _n_print := 0
 var _t_print := 0.0
 var _intervalo := 4.0
+var _lidos: Array = []   # segredos que ele já leu (lê cada um uma vez só)
 
 func _ready() -> void:
 	main = get_parent()
@@ -119,7 +120,7 @@ func _usa_mais_perto(jog) -> void:
 	var melhor = null
 	var md := 1e9
 	for n in get_tree().get_nodes_in_group("interagivel"):
-		if not n.ativo or not n.is_visible_in_tree() or n.texto in IGNORA:
+		if not n.ativo or not n.is_visible_in_tree() or n.texto in IGNORA or n.texto in _lidos:
 			continue
 		var d: float = n.global_position.distance_to(jog.global_position)
 		if d < md:
@@ -131,4 +132,6 @@ func _usa_mais_perto(jog) -> void:
 			jog.global_position = Vector3(p.x, main.mundo.chao(p.x, p.z) + 0.05, p.z) + Vector3(0.6, 0, 0.6)
 		jog.olhar_para(p, 0.05)
 		print("        USA: ", melhor.texto)
+		if melhor.get_parent().name.begins_with("Segredo_"):
+			_lidos.append(melhor.texto)
 		melhor.usar(jog)

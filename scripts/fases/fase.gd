@@ -380,3 +380,33 @@ func _vulto_tick(dt: float) -> void:
 			n.no.visible = false
 			vulto(n, false))
 		get_tree().create_timer(0.65).timeout.connect(func(): pensar("O que foi isso?... Deve ser impressão minha.", 3.2))
+
+# ---------- pegadas do lobisomem ----------
+## A foto da pegada (assets/img/pegada_e.png e pegada_d.png, com fundo transparente) deitada no chão.
+## a = direção em que o bicho andava (0 = +z), s = tamanho. Devolve o nó.
+func pegada(pai: Node3D, x: float, z: float, a: float, s := 1.0, direito := false) -> Node3D:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(0.44, 0.88) * s
+	mi.mesh = pm
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/img/pegada_%s.png" % ("d" if direito else "e"))
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 1.0
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pai.add_child(mi)
+	mi.global_position = Vector3(x, mundo.chao(x, z) + 0.03, z)
+	mi.rotation.y = atan2(-sin(a), -cos(a))   # os dedos (alto da imagem) pra frente
+	return mi
+
+## Um rastro de passos (o rastroPes do navegador): esquerdo, direito, esquerdo... andando na direção a
+func rastro_pes(pai: Node3D, x0: float, z0: float, a: float, n: int, s := 1.0) -> void:
+	var fx := sin(a)
+	var fz := cos(a)
+	for k in n:
+		var lado := -1.0 if k % 2 else 1.0
+		var d := k * 0.62 * s
+		var l := lado * 0.19 * s
+		pegada(pai, x0 + fx * d + fz * l, z0 + fz * d - fx * l, a + lado * 0.06, s * 0.95, k % 2 == 1)
+

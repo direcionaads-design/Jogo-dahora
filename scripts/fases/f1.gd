@@ -1063,48 +1063,9 @@ func o_billy_latindo() -> void:
 	jog.pode_mover = true
 	feito("Ver por que o Billy tá latindo")
 
-## As pegadas humanoides deformadas na terra perto da cerca (calcanhar, planta e dedos compridos com garra)
+## As pegadas do lobisomem perto da cerca (pegadasCerca do navegador: a foto da pegada, 5 passos)
 func _pegadas() -> void:
 	var r := Node3D.new()
-	mundo.add_child(r)
-	var m := _mat(Color(0.22, 0.15, 0.1))
-	var garra := _mat(Color(0.08, 0.06, 0.05))
-	var passos := [[-1.9, 38.6, 0.25], [-1.35, 39.4, 0.15], [-1.75, 40.3, 0.2], [-1.15, 41.0, 0.1]]
-	for i in passos.size():
-		var ps: Array = passos[i]
-		var pe := Node3D.new()
-		r.add_child(pe)
-		pe.global_position = Vector3(ps[0], mundo.chao(ps[0], ps[1]) + 0.012, ps[1])
-		pe.rotation.y = ps[2] + PI
-		var lado := 1.0 if i % 2 else -1.0
-		# calcanhar e planta (achatados)
-		for parte in [[0.0, -0.1, 0.075, 0.1], [0.0, 0.06, 0.085, 0.14]]:
-			var mi := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = parte[2]
-			cm.bottom_radius = parte[2]
-			cm.height = 0.004
-			mi.mesh = cm
-			mi.material_override = m
-			mi.position = Vector3(parte[0], 0, parte[1])
-			mi.scale = Vector3(1, 1, parte[3] / parte[2])
-			pe.add_child(mi)
-		# os dedos compridos demais, esticados, e a garra na ponta
-		for d in 4:
-			var dx := (-0.06 + d * 0.04) * lado
-			var dedo := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = Vector3(0.018, 0.004, 0.16 + d % 2 * 0.03)
-			dedo.mesh = bm
-			dedo.material_override = m
-			dedo.position = Vector3(dx, 0, 0.27)
-			dedo.rotation.y = dx * 1.5
-			pe.add_child(dedo)
-			var g := MeshInstance3D.new()
-			var gm := BoxMesh.new()
-			gm.size = Vector3(0.01, 0.006, 0.05)
-			g.mesh = gm
-			g.material_override = garra
-			g.position = Vector3(dx * 1.25, 0, 0.375)
-			g.rotation.y = dx * 1.5
-			pe.add_child(g)
+	r.name = "PegadasCerca"
+	add_child(r)
+	rastro_pes(r, -1.5, 39.5, 0.3, 5, 1.1)

@@ -60,6 +60,7 @@ func _rodar_fases() -> void:
 		f.name = FASES[i]
 		add_child(f)
 		f.iniciar(self)
+		Segredos.colocar(f)   # os papéis escondidos desta fase (scripts/segredos.gd)
 		await f.rodar()
 		f.queue_free()
 	if "--bot" in OS.get_cmdline_user_args():

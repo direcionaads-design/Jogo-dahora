@@ -38,6 +38,8 @@ func _ready() -> void:
 			var f := n.find_child("Porta_quarto_avos_folha", true, false) as Node3D
 			if f:
 				portas["avos"] = {"no": f, "fechada": 1093, "aberta": 1094, "ang": f.rotation.y, "ang_f": 0.0, "aberta_agora": true}
+	# placa e cartazes da Vendinha do Jegue (scripts/decoracao.gd)
+	Decoracao.vendinha(self)
 	# só agora (depois de separar as portas) a malha ganha colisão
 	for mi in _com_colisao:
 		mi.create_trimesh_collision()

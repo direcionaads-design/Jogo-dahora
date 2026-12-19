@@ -266,3 +266,100 @@ func _mostra_tarefas(lista: Array) -> void:
 		s += ("✓ " if o.feito else "• ") + o.txt + "\n"
 	_tarefas.text = s.strip_edges()
 	_tarefas.visible = s != ""
+
+# ---------- tela de leitura dos segredos (o mostraPapel do navegador) ----------
+## Mostra só a imagem do papel (jornal, caderno, foto...) e, do lado, o título e o texto.
+## [Z] amplia a imagem (pra ler o jornal de perto), [R] vira a foto (se tiver verso), [E]/Espaço/Esc fecha.
+signal _papel_fechou
+var _papel: Control
+
+func mostrar_papel(titulo: String, texto: String, rodape: String, img: Texture2D, verso := "") -> void:
+	var fundo := ColorRect.new()
+	fundo.color = Color(0.03, 0.025, 0.02, 0.93)
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(fundo)
+	_papel = fundo
+	var tela := get_viewport().get_visible_rect().size
+	var linha := HBoxContainer.new()
+	linha.set_anchors_preset(Control.PRESET_FULL_RECT)
+	linha.alignment = BoxContainer.ALIGNMENT_CENTER
+	linha.add_theme_constant_override("separation", 36)
+	fundo.add_child(linha)
+	# a imagem (ocupa a altura da tela, sem moldura)
+	var foto := TextureRect.new()
+	foto.texture = img
+	foto.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	foto.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var alt := tela.y * 0.86
+	var asp := float(img.get_width()) / img.get_height() if img else 0.75
+	foto.custom_minimum_size = Vector2(alt * asp, alt)
+	foto.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	linha.add_child(foto)
+	# o verso da foto (escrito à mão), aparece no lugar da imagem quando vira
+	var atras := Label.new()
+	atras.text = verso
+	atras.visible = false
+	atras.custom_minimum_size = foto.custom_minimum_size
+	atras.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	atras.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	atras.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	atras.add_theme_font_size_override("font_size", 26)
+	atras.add_theme_color_override("font_color", Color(0.2, 0.15, 0.1))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.92, 0.88, 0.8)
+	atras.add_theme_stylebox_override("normal", sb)
+	atras.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	linha.add_child(atras)
+	# a coluna do texto, clara sobre o escuro
+	var col := VBoxContainer.new()
+	col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	col.custom_minimum_size.x = min(460.0, tela.x * 0.36)
+	col.add_theme_constant_override("separation", 12)
+	linha.add_child(col)
+	var t := _rotulo(24, Color(1, 0.85, 0.45))
+	t.text = titulo
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(t)
+	if texto != "":
+		var rol := ScrollContainer.new()
+		rol.custom_minimum_size = Vector2(col.custom_minimum_size.x, min(tela.y * 0.6, 40.0 + texto.length() * 0.55))
+		rol.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		col.add_child(rol)
+		var tx := _rotulo(17, Color(0.93, 0.9, 0.8))
+		tx.text = texto
+		tx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tx.custom_minimum_size.x = col.custom_minimum_size.x - 16
+		rol.add_child(tx)
+	if rodape != "":
+		var r := _rotulo(16, Color(0.75, 0.72, 0.62))
+		r.text = rodape
+		col.add_child(r)
+	var teclas := "[Z] ampliar    " + ("[R] virar a foto    " if verso != "" else "") + "[E] fechar"
+	var k := _rotulo(15, Color(0.7, 0.7, 0.65))
+	k.text = teclas
+	col.add_child(k)
+	var modo := Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE   # o mouse solto: a rodinha rola o texto
+	await get_tree().create_timer(0.3).timeout   # o mesmo E que abriu não fecha
+	var aberto := true
+	var grande := false
+	var no_bot := Estado.has_meta("bot")
+	var t_bot := 0.0
+	while aberto:
+		await get_tree().process_frame
+		t_bot += get_process_delta_time()
+		if Input.is_action_just_pressed("usar") or Input.is_action_just_pressed("pular_fala") or Input.is_action_just_pressed("pausa") or (no_bot and t_bot > 1.5):
+			aberto = false
+		elif Input.is_action_just_pressed("ampliar"):   # a imagem enche a tela (some o texto)
+			grande = not grande
+			col.visible = not grande
+			var a2 := tela.y * (0.98 if grande else 0.86)
+			foto.custom_minimum_size = Vector2(min(a2 * asp, tela.x * 0.98), min(a2, tela.x * 0.98 / asp))
+		elif Input.is_action_just_pressed("virar") and verso != "":
+			foto.visible = not foto.visible
+			atras.visible = not foto.visible
+	Input.mouse_mode = modo
+	fundo.queue_free()
+	_papel = null
+	_papel_fechou.emit()
+
