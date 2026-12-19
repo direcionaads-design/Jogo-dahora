@@ -185,6 +185,16 @@ func _physics_process(dt: float) -> void:
 				visivel = false
 				if lado.has("fim") and (lado.fim as Callable).is_valid():
 					(lado.fim as Callable).call()
+		"chase":   # corre direto atrás do Mateus (mais rápido quando está longe)
+			var sp := 6.6 if d > 12 else (4.6 if d < 6 else lerpf(4.6, 6.6, (d - 6) / 6.0))
+			sp *= lento
+			yaw = atan2(dx, dz)
+			var s := minf(sp * dt, maxf(0.0, d - 0.5))
+			x += dx / d * s
+			z += dz / d * s
+			if d < 0.95 and pode_pegar:
+				pode_pegar = false
+				pegou.emit()
 		"flee":
 			yaw = atan2(-dx, -dz)
 			x -= dx / d * 9.0 * dt

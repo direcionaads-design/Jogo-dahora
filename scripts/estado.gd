@@ -42,6 +42,7 @@ func _atalhos() -> void:
 		"correr": [KEY_SHIFT], "usar": [KEY_E], "lanterna": [KEY_F],
 		"pausa": [KEY_ESCAPE], "pular_fala": [KEY_SPACE, KEY_ENTER],
 		"ampliar": [KEY_Z], "virar": [KEY_R],   # tela dos segredos: ampliar o jornal, virar a foto
+		"folego": [KEY_SPACE],   # escondido: segurar pra prender o fôlego
 	}
 	for acao in mapa:
 		if not InputMap.has_action(acao):
