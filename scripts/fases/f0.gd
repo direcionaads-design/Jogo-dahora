@@ -99,7 +99,7 @@ func chegada() -> void:
 	_billy_chega(billy)
 	await ui.falar("Vó", "Ó o Billy! Até ele tava com saudade de você.")
 	await ui.falar("Mateus", "Billy! E aí, garoto? Cê ficou gordo, hein!")
-	var carinho := _carinho_billy(billy)
+	var carinho := carinho_billy(billy)
 	vovo.tocar("Falando_loop")
 	await ui.falar("Vó", "Ô Mateus, cê chegou na hora certa. Eu ia fazer bolinho de chuva procê, mas acabou o trigo.")
 	await ui.falar("Vó", "Dá um pulo na Vendinha do Jegue pra mim? Traz trigo, ovos, café e fermento. É só subir a estrada, uns cinco minutinhos.")
@@ -130,14 +130,6 @@ func _billy_chega(billy: NPC) -> void:
 	billy.olhar(jog.global_position)
 	billy.tocar("Parado")
 	Estado.tocar("latido_amigo", billy.no.global_position, -4.0)
-
-func _carinho_billy(billy: NPC) -> Interagivel:
-	var acao := func(_j):
-		Estado.tocar("latido_amigo", billy.no.global_position, -6.0)
-		pensar("Bom garoto, Billy...", 2.0)
-	var it := opcao("Fazer carinho no Billy", billy.no.global_position.x, billy.no.global_position.z, acao, 1.8, -1.0, 0.5)
-	it.global_position = billy.no.global_position + Vector3(0, 0.4, 0)
-	return it
 
 func _carro_vai_embora() -> void:
 	var rota := [Vector2(13.5, 3.5), Vector2(_estrada_x(-4), -4), Vector2(_estrada_x(-40), -40), Vector2(_estrada_x(-90), -90)]
@@ -372,7 +364,7 @@ func volta_fazenda() -> void:
 	billy.por(4.4, 6.2)
 	billy.no.rotation.y = -1.2
 	billy.tocar("Deitado")
-	var carinho := _carinho_billy(billy)
+	var carinho := carinho_billy(billy)
 	put(0.3, 8.4, 0, 4)
 	await ui.fade(0, 1)
 	obj("Levar as compras pra vó (cozinha)")

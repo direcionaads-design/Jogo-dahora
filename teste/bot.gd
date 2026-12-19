@@ -4,7 +4,7 @@ extends Node
 ## Com --prints=pasta ele salva prints da tela de tempos em tempos.
 ## Ele avança as falas, escolhe a primeira opção, vai até as interações e usa.
 
-const IGNORA := ["Fazer carinho no Billy", "Conversar com o seu Juliano", "Conversar com o vô"]
+const IGNORA := ["Fazer carinho no Billy", "Conversar com o seu Juliano", "Conversar com o vô", "Testar o telefone"]
 var main: Node3D
 var _t := 0.0
 var _ultima_fala := ""

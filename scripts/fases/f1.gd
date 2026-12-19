@@ -283,13 +283,6 @@ func _graos(n: int, raio: float) -> Node3D:
 		r.add_child(g)
 	return r
 
-func _mat(cor: Color, rough := 0.85, metal := 0.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = cor
-	m.roughness = rough
-	m.metallic = metal
-	return m
-
 # ------------------------------------------------------------------ o poço e a horta
 func regar_horta() -> void:
 	var poco := instancia("poco_novo")
@@ -830,21 +823,6 @@ func _golpe_tick(t: Toco, g: Dictionary, k: float, precisa: int) -> void:
 				t.pilha[i].visible = true
 			if g.n < precisa:
 				t.tora.visible = true
-
-func _texto(pai: Control, txt: String, y: float, tam: int, cor: Color) -> Label:
-	var l := Label.new()
-	l.text = txt
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.anchor_left = 0.0
-	l.anchor_right = 1.0
-	l.anchor_top = y
-	l.anchor_bottom = y
-	l.add_theme_font_size_override("font_size", tam)
-	l.add_theme_color_override("font_color", cor)
-	l.add_theme_color_override("font_outline_color", Color.BLACK)
-	l.add_theme_constant_override("outline_size", 6)
-	pai.add_child(l)
-	return l
 
 ## A lenha rachada do lado do fogão
 func _lenha_fogao() -> void:

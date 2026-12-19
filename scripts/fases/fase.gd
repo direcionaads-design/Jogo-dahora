@@ -243,6 +243,40 @@ func instancias(k: String) -> Array:
 func peca(raiz: Node, nome: String) -> Node3D:
 	return raiz.find_child(nome, true, false) as Node3D
 
+# ---------- ajudantes pra montar coisas em código ----------
+## Material simples de uma cor (rough = aspereza, metal = metálico)
+func _mat(cor: Color, rough := 0.85, metal := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor
+	m.roughness = rough
+	m.metallic = metal
+	return m
+
+## Texto centralizado na tela (minigames). y = altura na tela, de 0 (topo) a 1 (embaixo).
+func _texto(pai: Control, txt: String, y: float, tam: int, cor: Color) -> Label:
+	var l := Label.new()
+	l.text = txt
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.anchor_right = 1.0
+	l.anchor_top = y
+	l.anchor_bottom = y
+	l.add_theme_font_size_override("font_size", tam)
+	l.add_theme_color_override("font_color", cor)
+	l.add_theme_color_override("font_outline_color", Color.BLACK)
+	l.add_theme_constant_override("outline_size", 6)
+	pai.add_child(l)
+	return l
+
+# ---------- o Billy ----------
+## "Fazer carinho no Billy" (carinhoBilly do navegador). Devolve o ponto, pra tirar depois com queue_free().
+func carinho_billy(billy: NPC) -> Interagivel:
+	var acao := func(_j):
+		Estado.tocar("latido_amigo", billy.no.global_position, -6.0)
+		pensar(["O Billy abana o rabo todo.", "Bom garoto, Billy!", "Ele lambe sua mão."][randi() % 3], 2.2)
+	var it := opcao("Fazer carinho no Billy", billy.no.global_position.x, billy.no.global_position.z, acao, 1.8, -1.0, 0.5)
+	it.global_position = billy.no.global_position + Vector3(0, 0.4, 0)
+	return it
+
 # ---------- comer sentado ----------
 ## O comer() do navegador: senta, olha pro prato e cada clique ou E é uma mordida.
 ## cafe = true: entre as mordidas, um gole de café.
@@ -327,7 +361,13 @@ func _vulto_tick(dt: float) -> void:
 	var frente := -jog.cam.global_transform.basis.z
 	var ang := frente.angle_to((alvo3 - olho).normalized())
 	var lim: float = max(_vm.cone if _vm.cone > 0 else 0.045, atan2(0.7, d))
-	if d < 95.0 and ang < lim and not ui._caixa.visible:
+	# regras extras (vulto na janela): "sai" = o Mateus entrou no cômodo, ele some sem ninguém ver;
+	# "ve" = só conta se dá pra ver ele de onde o Mateus está (pela porta, pela janela)
+	if _vm.has("sai") and _vm.sai.call():
+		vulto_some()
+		return
+	var da_ver: bool = not _vm.has("ve") or _vm.ve.call()
+	if d < 95.0 and ang < lim and not ui._caixa.visible and da_ver:
 		_vm.t += dt
 	else:
 		_vm.t = max(0.0, _vm.t - dt)
