@@ -98,6 +98,13 @@ func _process(dt: float) -> void:
 					jog.global_position = Vector3(0, 0.1, 3.0)
 				elif not Fase.dentro(jog.global_position.x, pz):
 					jog.global_position = Vector3(0, main.mundo.chao(0, 4.6) + 0.05, 4.6)
+			"Buscar leite na casa do seu Antônio (siga a estrada)":   # fase 3A
+				if dist2(jog, 24.6, -95.6) > 5.5:
+					_vai(22.0, -95.0)
+			"Seguir o Lucas":
+				_vai(-26.5, -100.6)
+			"Sair da tapera":
+				_vai(72.0, -58.8)
 			"Voltar pra mesa":
 				var m: Vector2 = main.mundo.ponto("mesa")
 				jog.global_position = Vector3(m.x, jog.global_position.y, m.y + 0.95)

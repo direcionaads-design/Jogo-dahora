@@ -14,6 +14,7 @@ var pau_pego := false            # pegou o pedaço de pau no depósito do matado
 var pecas_feitas: Array[String] = []   # peças de roupa já desviradas no matadouro
 var segredos: Array[String] = [] # segredos achados (fiado, jornal, foto, pagina, bilhete, santinho...)
 var finais_vistos: Array[int] = []
+var diario_lido := false        # leu o diário do Osmair na tapera (fase 3A)
 var lenda := -1                  # lenda que a vó contou na fase 0 (3 = o lobisomem que pede licença)
 var objetivos: Array = []        # [{"txt": "...", "feito": false}]
 

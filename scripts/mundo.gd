@@ -279,8 +279,8 @@ func chao(x: float, z: float) -> float:
 	if batidas.is_empty():
 		return 0.0
 	# debaixo do mapa inteiro tem uma laje a -0,25 m (vem do modelo do mundo):
-	# se a última batida tem outra logo acima (menos de 40 cm), ela é a laje e fica de fora
-	if batidas.size() >= 2 and batidas[-2] - batidas[-1] < 0.4:
+	# se tem alguma coisa acima dela (o chão, ou o alto de um morro), a laje fica de fora
+	if batidas.size() >= 2 and absf(batidas[-1] + 0.25) < 0.03:
 		batidas.pop_back()
 	return batidas[-1]
 
