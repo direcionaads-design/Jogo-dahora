@@ -428,11 +428,10 @@ func _cerco() -> bool:
 			return false
 		_tranca(par[0])
 		nn += 1
-		feito("Trave as janelas e a porta onde ele forçar (%d)" % (5 - nn))
-		if nn < 4:
-			obj("Trave as janelas e a porta onde ele forçar (%d)" % (4 - nn))
+		Estado.renomear_objetivo("Trave as janelas e a porta onde ele forçar (%d)" % (5 - nn), "Trave as janelas e a porta onde ele forçar (%d)" % (4 - nn))
 		if nn < 4:
 			pensar(msgs[nn - 1], 2.2)
+	feito("Trave as janelas e a porta onde ele forçar (0)")
 	# 3) ele desiste e vai embora
 	Estado.musica("")
 	lobo.visivel = false

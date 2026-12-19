@@ -32,6 +32,9 @@ func _ready() -> void:
 	# porta da frente da casa dos avós (feita à mão, veio aberta pra dentro: dobradiça em x -0,55)
 	var frente := separar("porta_casa", Vector3(-0.7, -0.2, 2.7), Vector3(-0.25, 2.4, 3.86), Vector3(-0.55, 0, 3.8))
 	portas["casa"] = {"no": frente, "fechada": 31, "aberta": 32, "ang": 0.0, "ang_f": -1.4, "aberta_agora": true}
+	# porta do seu Osmair (no alto do morro): fechada no começo; abre na fase 8 (dobradiça em z -108,5)
+	var osm := separar("porta_osmair", Vector3(-23.54, 9.0, -108.56), Vector3(-23.36, 13.4, -107.44), Vector3(-23.45, 0, -108.5))
+	portas["osmair"] = {"no": osm, "fechada": 928, "aberta": -1, "ang": -1.6, "ang_f": 0.0, "aberta_agora": false}
 	# porta do quarto dos avós: é uma peça do modelo casa_avos (Porta_quarto_avos_folha)
 	for n in instancias:
 		if n.get_meta("k", "") == "casa_avos":
